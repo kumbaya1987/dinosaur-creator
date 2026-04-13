@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>恐龙复原创作工具</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      background: linear-gradient(135deg, #0f1923 0%, #1a2d3d 50%, #0f2030 100%);
+      min-height: 100vh;
+      color: #e0eaf5;
+    }
+
+    /* ── 顶部 Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 32px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid rgba(100,180,255,0.15);
+      backdrop-filter: blur(10px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #5bc8fa;
+    }
+    .logo span { font-size: 28px; }
+    .header-right {
+      font-size: 13px;
+      color: #7aaccc;
+    }
+
+    /* ── 主布局 ── */
+    .main {
+      display: flex;
+      gap: 24px;
+      padding: 24px 32px;
+      max-width: 1400px;
+      margin: 0 auto;
+      min-height: calc(100vh - 62px);
+    }
+
+    /* ── 左侧选择面板 ── */
+    .left-panel {
+      width: 420px;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(100,200,255,0.15);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #5bc8fa;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title::before {
+      content: '🦕';
+      font-size: 20px;
+    }
+
+    /* 特征行 */
+    .feature-row {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(100,200,255,0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: border-color .2s;
+    }
+    .feature-row:hover {
+      border-color: rgba(100,200,255,0.35);
+    }
+    .feature-label {
+      font-size: 12px;
+      color: #7aaccc;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .feature-label .icon { font-size: 14px; }
+    .feature-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .opt-btn {
+      padding: 4px 11px;
+      border-radius: 20px;
+      border: 1px solid rgba(100,180,255,0.3);
+      background: rgba(100,180,255,0.07);
+      color: #b0d8f0;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all .18s;
+      user-select: none;
+    }
+    .opt-btn:hover {
+      background: rgba(100,180,255,0.18);
+      border-color: rgba(100,180,255,0.6);
+      color: #fff;
+    }
+    .opt-btn.selected {
+      background: linear-gradient(135deg, #1a6fc4, #2a9cd6);
+      border-color: #4dc3ff;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 8px rgba(77,195,255,0.4);
+    }
+
+    /* 颜色选择器行 */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform .15s, border-color .15s;
+    }
+    .color-swatch:hover { transform: scale(1.2); }
+    .color-swatch.selected { border-color: #fff; transform: scale(1.25); }
+    .color-input {
+      flex: 1;
+      min-width: 80px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(100,180,255,0.3);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: #e0eaf5;
+      font-size: 12px;
+      outline: none;
+    }
+    .color-input:focus { border-color: #4dc3ff; }
+
+    /* 数值输入 */
+    .num-input {
+      width: 70px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(100,180,255,0.3);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: #e0eaf5;
+      font-size: 12px;
+      outline: none;
+      text-align: center;
+    }
+    .num-input:focus { border-color: #4dc3ff; }
+
+    /* 生成按钮 */
+    .gen-btn {
+      margin-top: 4px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #1565c0, #0288d1);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all .2s;
+      box-shadow: 0 4px 20px rgba(2,136,209,0.4);
+    }
+    .gen-btn:hover {
+      background: linear-gradient(135deg, #1976d2, #039be5);
+      box-shadow: 0 6px 28px rgba(2,136,209,0.6);
+      transform: translateY(-1px);
+    }
+    .gen-btn:active { transform: translateY(0); }
+    .gen-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── 右侧展示区 ── */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .image-card {
+      flex: 1;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(100,200,255,0.12);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .image-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(100,200,255,0.1);
+    }
+    .image-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #5bc8fa;
+    }
+    .status-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(100,200,255,0.1);
+      color: #7aaccc;
+    }
+    .status-badge.generating {
+      background: rgba(255,180,0,0.15);
+      color: #ffd54f;
+      animation: pulse 1.2s infinite;
+    }
+    .status-badge.done {
+      background: rgba(0,200,120,0.15);
+      color: #69f0ae;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; } 50% { opacity:.5; }
+    }
+
+    .image-display {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      min-height: 400px;
+      position: relative;
+    }
+
+    .placeholder {
+      text-align: center;
+      color: #3a6080;
+    }
+    .placeholder-icon { font-size: 80px; margin-bottom: 16px; }
+    .placeholder p { font-size: 15px; line-height: 1.8; }
+    .placeholder p small { font-size: 12px; color: #2d5070; }
+
+    #dino-image {
+      max-width: 100%;
+      max-height: 500px;
+      border-radius: 12px;
+      display: none;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+      transition: opacity .4s;
+    }
+
+    /* 加载动画 */
+    .loading-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .dino-loader {
+      font-size: 60px;
+      animation: walk 0.6s steps(2) infinite;
+    }
+    @keyframes walk {
+      0% { transform: translateX(-10px) scaleX(1); }
+      50% { transform: translateX(10px) scaleX(1); }
+      100% { transform: translateX(-10px) scaleX(1); }
+    }
+    .loading-text {
+      font-size: 15px;
+      color: #5bc8fa;
+      animation: pulse 1.2s infinite;
+    }
+    .progress-bar {
+      width: 240px;
+      height: 4px;
+      background: rgba(100,200,255,0.15);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #1565c0, #4dc3ff);
+      border-radius: 2px;
+      width: 0%;
+      transition: width .3s;
+      animation: progress-anim 3s ease-in-out infinite;
+    }
+    @keyframes progress-anim {
+      0% { width: 5%; } 80% { width: 90%; } 100% { width: 92%; }
+    }
+
+    /* 提示词卡片 */
+    .prompt-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(100,200,255,0.12);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .prompt-card-title {
+      font-size: 13px;
+      color: #7aaccc;
+      margin-bottom: 8px;
+    }
+    .prompt-text {
+      font-size: 13px;
+      color: #c0d8ec;
+      line-height: 1.7;
+      word-break: break-all;
+    }
+
+    /* 操作按钮行 */
+    .action-row {
+      display: flex;
+      gap: 10px;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(100,180,255,0.3);
+      background: rgba(100,180,255,0.08);
+      color: #b0d8f0;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .action-btn:hover {
+      background: rgba(100,180,255,0.2);
+      border-color: rgba(100,180,255,0.5);
+      color: #fff;
+    }
+
+    /* ── API Key 设置 ── */
+    .api-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .api-modal.show { display: flex; }
+    .modal-box {
+      background: #1a2d3d;
+      border: 1px solid rgba(100,200,255,0.2);
+      border-radius: 16px;
+      padding: 28px;
+      width: 420px;
+      max-width: 90vw;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; color: #5bc8fa; margin-bottom: 16px; }
+    .modal-desc { font-size: 13px; color: #7aaccc; margin-bottom: 14px; line-height: 1.7; }
+    .modal-input {
+      width: 100%;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(100,180,255,0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #e0eaf5;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    .modal-input:focus { border-color: #4dc3ff; }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-btn-primary {
+      flex: 1;
+      padding: 10px;
+      background: linear-gradient(135deg, #1565c0, #0288d1);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-btn-cancel {
+      flex: 1;
+      padding: 10px;
+      background: transparent;
+      border: 1px solid rgba(100,180,255,0.3);
+      border-radius: 8px;
+      color: #7aaccc;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* 特征摘要标签 */
+    .summary-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 18px 14px;
+    }
+    .stag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: rgba(100,180,255,0.1);
+      color: #7aaccc;
+      border: 1px solid rgba(100,180,255,0.15);
+    }
+
+    /* 响应式 */
+    @media (max-width: 900px) {
+      .main { flex-direction: column; padding: 14px; }
+      .left-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span>🦖</span> 恐龙复原创作工具
+  </div>
+  <div class="header-right">
+    科学探索 · 古生物复原 · AI 图像生成
+    <button onclick="showApiModal()" style="margin-left:14px;padding:5px 14px;border-radius:20px;border:1px solid rgba(100,180,255,0.4);background:rgba(100,180,255,0.1);color:#5bc8fa;cursor:pointer;font-size:12px;">⚙️ 设置 API Key</button>
+  </div>
+</header>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- 左侧选择面板 -->
+  <div class="left-panel">
+    <div class="panel-title">特征选择区</div>
+
+    <!-- 1. 体型 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">📏</span>体长</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="size" data-val="small dinosaur body length 2-3 meters" onclick="selectOpt(this)">2-3 米（小型）</button>
+        <button class="opt-btn selected" data-group="size" data-val="medium dinosaur body length 5-6.5 meters" onclick="selectOpt(this)">5-6.5 米（中型）</button>
+        <button class="opt-btn" data-group="size" data-val="large dinosaur body length 10-15 meters" onclick="selectOpt(this)">10-15 米（大型）</button>
+        <button class="opt-btn" data-group="size" data-val="giant dinosaur body length over 20 meters" onclick="selectOpt(this)">20 米+（巨型）</button>
+      </div>
+    </div>
+
+    <!-- 2. 身体形状 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🦴</span>身体形状</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="body" data-val="wide flat body shape" onclick="selectOpt(this)">扁扁宽宽</button>
+        <button class="opt-btn" data-group="body" data-val="slender elongated body shape" onclick="selectOpt(this)">细细长长</button>
+        <button class="opt-btn" data-group="body" data-val="rounded stocky body shape" onclick="selectOpt(this)">圆滚结实</button>
+        <button class="opt-btn" data-group="body" data-val="streamlined aerodynamic body" onclick="selectOpt(this)">流线型</button>
+      </div>
+    </div>
+
+    <!-- 3. 整体感 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">⚖️</span>整体感</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="build" data-val="heavy powerful build" onclick="selectOpt(this)">笨重有力</button>
+        <button class="opt-btn" data-group="build" data-val="agile nimble build" onclick="selectOpt(this)">灵活敏捷</button>
+        <button class="opt-btn" data-group="build" data-val="balanced moderate build" onclick="selectOpt(this)">均衡适中</button>
+      </div>
+    </div>
+
+    <!-- 4. 前肢 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">💪</span>前肢</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="forelimb" data-val="very short tiny forelimbs like T-Rex" onclick="selectOpt(this)">极短</button>
+        <button class="opt-btn" data-group="forelimb" data-val="short forelimbs" onclick="selectOpt(this)">短</button>
+        <button class="opt-btn selected" data-group="forelimb" data-val="long powerful forelimbs" onclick="selectOpt(this)">长</button>
+        <button class="opt-btn" data-group="forelimb_type" data-val="thick strong forearms" onclick="selectOpt(this)">粗壮</button>
+        <button class="opt-btn selected" data-group="forelimb_type" data-val="slender thin forearms" onclick="selectOpt(this)">纤细</button>
+      </div>
+    </div>
+
+    <!-- 5. 后肢 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🦵</span>后肢</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="hindlimb" data-val="very long hind legs" onclick="selectOpt(this)">更长</button>
+        <button class="opt-btn" data-group="hindlimb" data-val="shorter hind legs" onclick="selectOpt(this)">更短</button>
+        <button class="opt-btn selected" data-group="hindlimb" data-val="equally proportioned hind legs" onclick="selectOpt(this)">一样长</button>
+        <button class="opt-btn" data-group="hindlimb_type" data-val="thick muscular hind legs" onclick="selectOpt(this)">粗壮</button>
+        <button class="opt-btn selected" data-group="hindlimb_type" data-val="slender agile hind legs" onclick="selectOpt(this)">纤细</button>
+      </div>
+    </div>
+
+    <!-- 6. 尾巴 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">〰️</span>尾巴</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="tail_len" data-val="long tail" onclick="selectOpt(this)">长尾</button>
+        <button class="opt-btn" data-group="tail_len" data-val="short tail" onclick="selectOpt(this)">短尾</button>
+        <button class="opt-btn" data-group="tail_type" data-val="tail with spikes" onclick="selectOpt(this)">有尾锤</button>
+        <button class="opt-btn selected" data-group="tail_type" data-val="smooth tapered tail" onclick="selectOpt(this)">无尾锤</button>
+        <button class="opt-btn" data-group="tail_size" data-val="thick heavy tail" onclick="selectOpt(this)">粗大</button>
+        <button class="opt-btn selected" data-group="tail_size" data-val="slender tail" onclick="selectOpt(this)">细</button>
+      </div>
+    </div>
+
+    <!-- 7. 牙齿 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🦷</span>牙齿</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="teeth_size" data-val="small teeth" onclick="selectOpt(this)">小牙</button>
+        <button class="opt-btn" data-group="teeth_size" data-val="large sharp teeth" onclick="selectOpt(this)">大牙</button>
+        <button class="opt-btn" data-group="teeth_shape" data-val="sharp pointed teeth" onclick="selectOpt(this)">尖齿</button>
+        <button class="opt-btn selected" data-group="teeth_shape" data-val="flat blunt teeth for grinding" onclick="selectOpt(this)">钝齿</button>
+        <button class="opt-btn" data-group="teeth_diet" data-val="carnivore teeth" onclick="selectOpt(this)">肉食型</button>
+        <button class="opt-btn selected" data-group="teeth_diet" data-val="herbivore leaf-shaped teeth" onclick="selectOpt(this)">植食型</button>
+        <button class="opt-btn" data-group="teeth_diet" data-val="omnivore mixed teeth" onclick="selectOpt(this)">杂食型</button>
+      </div>
+    </div>
+
+    <!-- 8. 眼睛 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">👁️</span>眼睛</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="eye_pos" data-val="eyes on top of head" onclick="selectOpt(this)">头顶</button>
+        <button class="opt-btn selected" data-group="eye_pos" data-val="eyes on both sides of head" onclick="selectOpt(this)">两侧</button>
+        <button class="opt-btn" data-group="eye_size" data-val="small beady eyes" onclick="selectOpt(this)">小眼</button>
+        <button class="opt-btn selected" data-group="eye_size" data-val="large prominent eyes" onclick="selectOpt(this)">大眼</button>
+      </div>
+    </div>
+
+    <!-- 9. 行走方式 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🚶</span>行走方式</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="walk" data-val="bipedal walking on two legs" onclick="selectOpt(this)">两足行走</button>
+        <button class="opt-btn" data-group="walk" data-val="quadrupedal walking on four legs" onclick="selectOpt(this)">四足行走</button>
+        <button class="opt-btn" data-group="speed" data-val="fast running dinosaur" onclick="selectOpt(this)">速度快</button>
+        <button class="opt-btn selected" data-group="speed" data-val="slow moving dinosaur" onclick="selectOpt(this)">速度慢</button>
+      </div>
+    </div>
+
+    <!-- 10. 食性 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🍖</span>食性</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="diet" data-val="carnivorous predator dinosaur" onclick="selectOpt(this)">肉食</button>
+        <button class="opt-btn selected" data-group="diet" data-val="herbivorous plant-eating dinosaur" onclick="selectOpt(this)">植食</button>
+        <button class="opt-btn" data-group="diet" data-val="omnivorous dinosaur" onclick="selectOpt(this)">杂食</button>
+        <button class="opt-btn" data-group="diet" data-val="insectivorous dinosaur" onclick="selectOpt(this)">食虫</button>
+      </div>
+    </div>
+
+    <!-- 11. 背部 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🦔</span>背部</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="back" data-val="dorsal plates like stegosaurus" onclick="selectOpt(this)">有骨板</button>
+        <button class="opt-btn selected" data-group="back" data-val="smooth back without dorsal plates" onclick="selectOpt(this)">无骨板</button>
+        <button class="opt-btn" data-group="back_extra" data-val="dorsal spines on back" onclick="selectOpt(this)">有背棘</button>
+        <button class="opt-btn" data-group="back_extra" data-val="sail fin on back" onclick="selectOpt(this)">有帆状背鳍</button>
+        <button class="opt-btn selected" data-group="back_extra" data-val="plain smooth dorsal surface" onclick="selectOpt(this)">平滑背部</button>
+      </div>
+    </div>
+
+    <!-- 12. 用途/行为 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">⚔️</span>行为特征</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="behavior" data-val="aggressive attacking predator dinosaur" onclick="selectOpt(this)">进攻型</button>
+        <button class="opt-btn selected" data-group="behavior" data-val="defensive armored dinosaur" onclick="selectOpt(this)">防御型</button>
+        <button class="opt-btn" data-group="behavior" data-val="social herd living dinosaur" onclick="selectOpt(this)">群居型</button>
+        <button class="opt-btn" data-group="behavior" data-val="solitary loner dinosaur" onclick="selectOpt(this)">独居型</button>
+      </div>
+    </div>
+
+    <!-- 13. 环境 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🌿</span>生活环境</div>
+      <div class="feature-options">
+        <button class="opt-btn" data-group="env" data-val="grassland savanna environment" onclick="selectOpt(this)">草原</button>
+        <button class="opt-btn selected" data-group="env" data-val="dense forest jungle environment" onclick="selectOpt(this)">森林</button>
+        <button class="opt-btn" data-group="env" data-val="desert arid environment" onclick="selectOpt(this)">沙漠</button>
+        <button class="opt-btn" data-group="env" data-val="swamp wetland river environment" onclick="selectOpt(this)">河流湿地</button>
+        <button class="opt-btn" data-group="env" data-val="coastal beach environment" onclick="selectOpt(this)">海岸</button>
+      </div>
+    </div>
+
+    <!-- 14. 皮肤纹理 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🐊</span>皮肤纹理</div>
+      <div class="feature-options">
+        <button class="opt-btn selected" data-group="skin_tex" data-val="scaly reptile skin texture" onclick="selectOpt(this)">有条纹鳞片</button>
+        <button class="opt-btn" data-group="skin_tex" data-val="smooth skin texture" onclick="selectOpt(this)">光滑无纹</button>
+        <button class="opt-btn" data-group="skin_tex" data-val="rough bumpy skin texture" onclick="selectOpt(this)">粗糙凸起</button>
+        <button class="opt-btn" data-group="feather" data-val="feathered dinosaur with plumage" onclick="selectOpt(this)">有羽毛</button>
+        <button class="opt-btn selected" data-group="feather" data-val="no feathers scaly dinosaur" onclick="selectOpt(this)">无羽毛</button>
+      </div>
+    </div>
+
+    <!-- 15. 皮肤颜色 -->
+    <div class="feature-row">
+      <div class="feature-label"><span class="icon">🎨</span>皮肤颜色</div>
+      <div class="color-row">
+        <div class="color-swatch selected" style="background:#6b7a3a;" data-color="olive green" onclick="selectColor(this,'olive green #6b7a3a')" title="橄榄绿"></div>
+        <div class="color-swatch" style="background:#8b4513;" data-color="brown" onclick="selectColor(this,'dark brown #8b4513')" title="棕色"></div>
+        <div class="color-swatch" style="background:#2e7d32;" data-color="dark green" onclick="selectColor(this,'dark forest green #2e7d32')" title="深绿"></div>
+        <div class="color-swatch" style="background:#546e7a;" data-color="slate gray" onclick="selectColor(this,'slate gray #546e7a')" title="灰色"></div>
+        <div class="color-swatch" style="background:#bf360c;" data-color="burnt orange" onclick="selectColor(this,'burnt orange #bf360c')" title="橙红"></div>
+        <div class="color-swatch" style="background:#1565c0;" data-color="blue" onclick="selectColor(this,'blue #1565c0')" title="蓝色"></div>
+        <div class="color-swatch" style="background:#4a148c;" data-color="purple" onclick="selectColor(this,'purple #4a148c')" title="紫色"></div>
+        <div class="color-swatch" style="background:#e65100;" data-color="deep orange" onclick="selectColor(this,'deep orange #e65100')" title="橙色"></div>
+        <input class="color-input" id="custom-color" type="text" placeholder="自定义颜色（如：红色、黑白斑）" oninput="updateCustomColor()"/>
+      </div>
+    </div>
+
+    <!-- 生成按钮 -->
+    <button class="gen-btn" id="gen-btn" onclick="generateDinosaur()">
+      🦕 提交生成恐龙复原图
+    </button>
+  </div>
+
+  <!-- 右侧展示区 -->
+  <div class="right-panel">
+    <div class="image-card">
+      <div class="image-card-header">
+        <div class="image-card-title">🖼️ 恐龙复原图</div>
+        <div class="status-badge" id="status-badge">等待生成</div>
+      </div>
+      <div class="summary-tags" id="summary-tags"></div>
+      <div class="image-display" id="image-display">
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">🦕</div>
+          <p>在左侧选择恐龙特征<br/>点击「提交生成恐龙复原图」<br/><small>AI 将根据你的特征描述生成专属恐龙图像</small></p>
+        </div>
+        <div class="loading-wrap" id="loading-wrap">
+          <div class="dino-loader">🦖</div>
+          <div class="loading-text" id="loading-text">正在生成恐龙复原图...</div>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+        </div>
+        <img id="dino-image" alt="恐龙复原图" onload="imageLoaded()" onerror="imageError()"/>
+      </div>
+    </div>
+
+    <!-- 提示词展示 -->
+    <div class="prompt-card" id="prompt-card" style="display:none">
+      <div class="prompt-card-title">📝 生成提示词（Prompt）</div>
+      <div class="prompt-text" id="prompt-text"></div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="action-row" id="action-row" style="display:none">
+      <button class="action-btn" onclick="regenerate()">🔄 重新生成</button>
+      <button class="action-btn" onclick="downloadImage()">⬇️ 下载图片</button>
+      <button class="action-btn" onclick="copyPrompt()">📋 复制提示词</button>
+    </div>
+  </div>
+</div>
+
+<!-- API Key 弹窗 -->
+<div class="api-modal" id="api-modal">
+  <div class="modal-box">
+    <div class="modal-title">⚙️ 设置图像生成 API</div>
+    <div class="modal-desc">
+      请输入你的图像生成服务信息。支持以下方式：<br/>
+      <strong style="color:#5bc8fa">① Pollinations AI</strong>（免费，无需 Key）<br/>
+      <strong style="color:#5bc8fa">② 自定义接口</strong>（输入你的 API 地址）<br/><br/>
+      默认使用 <strong style="color:#ffd54f">Pollinations AI 免费服务</strong>，无需配置即可使用。
+    </div>
+    <select id="api-provider" onchange="onProviderChange()" style="width:100%;padding:8px;border-radius:8px;background:rgba(255,255,255,0.07);border:1px solid rgba(100,180,255,0.3);color:#e0eaf5;margin-bottom:12px;font-size:14px;">
+      <option value="pollinations">Pollinations AI（免费·无需 Key）</option>
+      <option value="custom">自定义接口</option>
+    </select>
+    <div id="api-key-row" style="display:none">
+      <input class="modal-input" id="api-url-input" type="text" placeholder="请输入 API 地址，例如 https://xxx.com/generate"/>
+      <input class="modal-input" id="api-key-input" type="password" placeholder="请输入 API Key（可选）"/>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn-primary" onclick="saveApiKey()">✅ 保存</button>
+      <button class="modal-btn-cancel" onclick="closeApiModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 状态管理 ──
+const state = {
+  selections: {},
+  skinColor: 'olive green',
+  apiProvider: 'pollinations',
+  customApiUrl: '',
+  customApiKey: '',
+  currentPrompt: '',
+  currentImageUrl: '',
+};
+
+// 初始化默认选中
+document.querySelectorAll('.opt-btn.selected').forEach(btn => {
+  const g = btn.dataset.group;
+  if (g) state.selections[g] = btn.dataset.val;
+});
+
+// ── 选项点击 ──
+function selectOpt(btn) {
+  const group = btn.dataset.group;
+  if (!group) return;
+  // 同组单选
+  document.querySelectorAll(`.opt-btn[data-group="${group}"]`).forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selections[group] = btn.dataset.val;
+  updateSummaryTags();
+}
+
+// ── 颜色选择 ──
+function selectColor(swatch, colorVal) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  swatch.classList.add('selected');
+  state.skinColor = colorVal;
+  document.getElementById('custom-color').value = '';
+}
+function updateCustomColor() {
+  const val = document.getElementById('custom-color').value.trim();
+  if (val) {
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    state.skinColor = val;
+  }
+}
+
+// ── 特征摘要标签 ──
+const LABEL_MAP = {
+  size: '体型', body: '体形', build: '整体感', forelimb: '前肢长度', forelimb_type: '前肢粗细',
+  hindlimb: '后肢', hindlimb_type: '后肢粗细', tail_len: '尾长', tail_type: '尾型', tail_size: '尾粗细',
+  teeth_size: '牙齿大小', teeth_shape: '齿型', teeth_diet: '食性齿', eye_pos: '眼位', eye_size: '眼睛',
+  walk: '行走', speed: '速度', diet: '食性', back: '背部骨板', back_extra: '背部附加',
+  behavior: '行为', env: '环境', skin_tex: '皮肤', feather: '羽毛',
+};
+function updateSummaryTags() {
+  const container = document.getElementById('summary-tags');
+  const CHINESE_MAP = {
+    size: '体型', body: '体形', build: '整体', forelimb: '前肢', forelimb_type: '前肢型',
+    hindlimb: '后肢', hindlimb_type: '后肢型', tail_len: '尾长', tail_type: '尾型', tail_size: '尾粗',
+    teeth_size: '牙齿', teeth_shape: '齿型', teeth_diet: '食性', eye_pos: '眼位', eye_size: '眼',
+    walk: '行走', speed: '速度', diet: '食性', back: '背板', back_extra: '背附',
+    behavior: '行为', env: '环境', skin_tex: '皮纹', feather: '羽毛',
+  };
+  let html = '';
+  for (const [g, v] of Object.entries(state.selections)) {
+    const label = CHINESE_MAP[g] || g;
+    const shortVal = getSelectedLabel(g);
+    if (shortVal) html += `<span class="stag">${label}: ${shortVal}</span>`;
+  }
+  if (state.skinColor) html += `<span class="stag">颜色: ${state.skinColor}</span>`;
+  container.innerHTML = html;
+}
+function getSelectedLabel(group) {
+  const btn = document.querySelector(`.opt-btn.selected[data-group="${group}"]`);
+  return btn ? btn.textContent.trim() : '';
+}
+
+// ── 构建 Prompt ──
+function buildPrompt() {
+  const parts = Object.values(state.selections).filter(Boolean);
+  const color = state.skinColor || 'olive green';
+  const prompt = [
+    'highly detailed photorealistic dinosaur restoration illustration',
+    'paleontological scientific reconstruction',
+    ...parts,
+    `skin color ${color}`,
+    'dramatic cinematic lighting',
+    'natural habitat background',
+    'ultra high resolution 4k',
+    'detailed texture realistic scales',
+    'professional nature documentary style',
+  ].join(', ');
+  return prompt;
+}
+
+// ── 生成图片 ──
+async function generateDinosaur() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+
+  const prompt = buildPrompt();
+  state.currentPrompt = prompt;
+
+  // 显示提示词
+  const promptCard = document.getElementById('prompt-card');
+  promptCard.style.display = 'block';
+  document.getElementById('prompt-text').textContent = prompt;
+
+  // 切换到 loading 状态
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('dino-image').style.display = 'none';
+  document.getElementById('action-row').style.display = 'none';
+  const loadingWrap = document.getElementById('loading-wrap');
+  loadingWrap.style.display = 'flex';
+
+  const badge = document.getElementById('status-badge');
+  badge.textContent = '生成中...';
+  badge.className = 'status-badge generating';
+
+  updateSummaryTags();
+
+  // 动态加载文案
+  const messages = ['正在分析恐龙特征...', '构建骨骼结构...', '渲染皮肤纹理...', '调整光影效果...', '完成最终渲染...'];
+  let mi = 0;
+  const msgTimer = setInterval(() => {
+    document.getElementById('loading-text').textContent = messages[Math.min(mi++, messages.length - 1)];
+  }, 2000);
+
+  try {
+    const url = buildImageUrl(prompt);
+    state.currentImageUrl = url;
+
+    // 使用 Image 对象预加载
+    const img = document.getElementById('dino-image');
+    img.src = url;
+    img.style.display = 'none'; // 等 onload 后显示
+
+    // 设置超时
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('timeout')), 45000);
+      img.onload = () => { clearTimeout(timeout); resolve(); };
+      img.onerror = () => { clearTimeout(timeout); reject(new Error('load_error')); };
+    });
+
+    clearInterval(msgTimer);
+    imageLoaded();
+  } catch (err) {
+    clearInterval(msgTimer);
+    imageError(err);
+  }
+
+  btn.disabled = false;
+}
+
+function buildImageUrl(prompt) {
+  if (state.apiProvider === 'pollinations') {
+    const encoded = encodeURIComponent(prompt);
+    // 使用 pollinations 免费 API
+    return `https://image.pollinations.ai/prompt/${encoded}?width=896&height=640&seed=${Date.now()}&model=flux&nologo=true`;
+  } else if (state.apiProvider === 'custom' && state.customApiUrl) {
+    return `${state.customApiUrl}?prompt=${encodeURIComponent(prompt)}&key=${state.customApiKey}`;
+  }
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=896&height=640&seed=${Date.now()}&model=flux&nologo=true`;
+}
+
+function imageLoaded() {
+  document.getElementById('loading-wrap').style.display = 'none';
+  const img = document.getElementById('dino-image');
+  img.style.display = 'block';
+  const badge = document.getElementById('status-badge');
+  badge.textContent = '✅ 生成完成';
+  badge.className = 'status-badge done';
+  document.getElementById('action-row').style.display = 'flex';
+}
+
+function imageError(err) {
+  document.getElementById('loading-wrap').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'block';
+  document.getElementById('placeholder').innerHTML = `
+    <div class="placeholder-icon">⚠️</div>
+    <p>图片生成失败，请重试<br/>
+    <small>可能原因：网络连接问题 / 服务繁忙<br/>建议点击「重新生成」再试一次</small></p>
+  `;
+  const badge = document.getElementById('status-badge');
+  badge.textContent = '生成失败';
+  badge.className = 'status-badge';
+  document.getElementById('action-row').style.display = 'flex';
+  document.getElementById('gen-btn').disabled = false;
+}
+
+// ── 操作按钮 ──
+function regenerate() {
+  document.getElementById('placeholder').style.display = 'none';
+  generateDinosaur();
+}
+
+function downloadImage() {
+  const url = state.currentImageUrl;
+  if (!url) return;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dinosaur_${Date.now()}.png`;
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function copyPrompt() {
+  if (!state.currentPrompt) return;
+  navigator.clipboard.writeText(state.currentPrompt).then(() => {
+    alert('提示词已复制到剪贴板！');
+  });
+}
+
+// ── API 弹窗 ──
+function showApiModal() {
+  document.getElementById('api-modal').classList.add('show');
+}
+function closeApiModal() {
+  document.getElementById('api-modal').classList.remove('show');
+}
+function onProviderChange() {
+  const p = document.getElementById('api-provider').value;
+  document.getElementById('api-key-row').style.display = p === 'custom' ? 'block' : 'none';
+}
+function saveApiKey() {
+  state.apiProvider = document.getElementById('api-provider').value;
+  state.customApiUrl = document.getElementById('api-url-input').value;
+  state.customApiKey = document.getElementById('api-key-input').value;
+  closeApiModal();
+  alert('✅ 设置已保存！');
+}
+
+// 关闭弹窗（点击遮罩）
+document.getElementById('api-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeApiModal();
+});
+
+// 初始化摘要
+updateSummaryTags();
+</script>
+</body>
+</html>
